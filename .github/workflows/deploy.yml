@@ -8,7 +8,7 @@
 # Infrastructure is not in this pipeline: infra/ is applied by hand with Terraform.
 #
 # AWS login is OIDC: GitHub gives the deploy job a short-lived token, which AWS swaps for the role
-# gha-emenu-admin-prod (eMenu-backend/infra/bootstrap). That role trusts only jobs in this repo's
+# gha-emenu-admin-prod (emenu-backend/infra/bootstrap). That role trusts only jobs in this repo's
 # `prod` Environment. No AWS keys are stored in GitHub.
 
 name: Test and Deploy

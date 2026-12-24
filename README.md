@@ -1,8 +1,8 @@
 # eMenu Admin
 
-The web console for **eMenu**, a table-ordering system for restaurants. Restaurant owners use it to set up their restaurant, manage the menu with photos, and invite their waiters. Waiters then take orders at the table in the [mobile app](https://github.com/saJeremyQin/eMenuApp).
+The web console for **eMenu**, a table-ordering system for restaurants. Restaurant owners use it to set up their restaurant, manage the menu with photos, and invite their waiters. Waiters then take orders at the table in the [mobile app](https://github.com/saJeremyQin/emenu-app).
 
-It's a React single-page app that talks to the [eMenu backend](https://github.com/saJeremyQin/eMenu-backend) (AWS AppSync GraphQL, Cognito, S3). In production it's served from `admin.emenu.au` as static files: a private S3 bucket behind Amazon CloudFront, with HTTPS.
+It's a React single-page app that talks to the [eMenu backend](https://github.com/saJeremyQin/emenu-backend) (AWS AppSync GraphQL, Cognito, S3). In production it's served from `admin.emenu.au` as static files: a private S3 bucket behind Amazon CloudFront, with HTTPS.
 
 ## Features
 
@@ -117,14 +117,14 @@ AWS_PROFILE=emenu-prod terraform apply -var-file=prod.tfvars
 
 Until December 2026 the admin ran as an nginx container on Amazon ECS Fargate behind an Application Load Balancer, in its own VPC, with images in ECR. It worked, but the load balancer alone cost around US$20 a month with no users, so the service was switched off between releases. Each time it came back, the new load balancer had a new DNS name, so DNS had to be updated, and invite links didn't work while it was off.
 
-The admin is a static single-page app, so S3 and CloudFront do the same job without servers: always on, about a dollar a month, and nothing to turn on at launch. The ECS version is kept at the tag [`ecs-fargate-final`](https://github.com/saJeremyQin/eMenu-admin/tree/ecs-fargate-final) (Terraform modules for the VPC, ECS and ALB, the Dockerfile, nginx config and the image pipeline).
+The admin is a static single-page app, so S3 and CloudFront do the same job without servers: always on, about a dollar a month, and nothing to turn on at launch. The ECS version is kept at the tag [`ecs-fargate-final`](https://github.com/saJeremyQin/emenu-admin/tree/ecs-fargate-final) (Terraform modules for the VPC, ECS and ALB, the Dockerfile, nginx config and the image pipeline).
 
 ## Related projects
 
 - **[eMenu Web](https://github.com/saJeremyQin/emenu-web):** the landing site at [emenu.au](https://emenu.au)
 - **eMenu Admin** (this repository)
-- **[eMenu Backend](https://github.com/saJeremyQin/eMenu-backend):** the GraphQL API, on AWS with MongoDB Atlas
-- **[eMenu App](https://github.com/saJeremyQin/eMenuApp):** the React Native app waiters use at the table
+- **[eMenu Backend](https://github.com/saJeremyQin/emenu-backend):** the GraphQL API, on AWS with MongoDB Atlas
+- **[eMenu App](https://github.com/saJeremyQin/emenu-app):** the React Native app waiters use at the table
 
 ## Branching
 

@@ -1,4 +1,4 @@
-// Printer settings rules, the same as the backend's (eMenu-backend utils/printer.js).
+// Printer settings rules, the same as the backend's (emenu-backend utils/printer.js).
 // Checked in the browser first so mistakes show before saving; the backend still checks everything.
 
 const OCTET = '(25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)';
