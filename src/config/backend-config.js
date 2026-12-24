@@ -1,5 +1,5 @@
 /**
- * eMenu-backend 资源配置
+ * emenu-backend 资源配置
  * 这些资源现在通过 Terraform remote state 自动获取
  */
 

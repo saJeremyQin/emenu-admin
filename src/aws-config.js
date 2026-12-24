@@ -20,7 +20,7 @@ const awsOutputs = {
       apiKey: import.meta.env.VITE_APPSYNC_API_KEY, // API Key for unauthenticated access (e.g., registerWaiter)
     },
   },
-  // Storage 配置已移除，因为文件上传现在通过 eMenu-backend 的 Lambda 函数处理
+  // Storage 配置已移除，因为文件上传现在通过 emenu-backend 的 Lambda 函数处理
 };
 
 export default awsOutputs;
