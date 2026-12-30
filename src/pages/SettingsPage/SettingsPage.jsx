@@ -4,22 +4,27 @@ import { generateClient } from 'aws-amplify/api';
 import { useAuthenticator } from '@aws-amplify/ui-react';
 import { readError } from '../../lib/graphqlError';
 import { PAPER_WIDTHS, validatePrinterForm } from '../../lib/printer';
+import TablesSection from './TablesSection';
 
 const client = generateClient();
 
 const PRINTER_FIELDS = 'printer { host port paperWidth }';
 
-const fetchPrinter = async () => {
+// One load for the whole page: the plan and table count for Tables, and the printer.
+const fetchSettings = async () => {
 	const query = /* GraphQL */ `
-		query GetRestaurantPrinter {
+		query GetRestaurantSettings {
 			getRestaurant {
 				id
+				subscriptionPlan
+				tableLimit
+				tableCount
 				${PRINTER_FIELDS}
 			}
 		}
 	`;
 	const resp = await client.graphql({ query });
-	return resp?.data?.getRestaurant?.printer || null;
+	return resp?.data?.getRestaurant || null;
 };
 
 const savePrinter = async (input) => {
@@ -45,6 +50,7 @@ const toForm = (printer) => ({
 
 const SettingsPage = () => {
 	const [form, setForm] = useState(toForm(null));
+	const [restaurant, setRestaurant] = useState(null);
 	const [loading, setLoading] = useState(false);
 	const [saving, setSaving] = useState(false);
 	const [message, setMessage] = useState(null); // { text, isError }
@@ -56,9 +62,11 @@ const SettingsPage = () => {
 		const load = async () => {
 			setLoading(true);
 			try {
-				setForm(toForm(await fetchPrinter()));
+				const loaded = await fetchSettings();
+				setRestaurant(loaded);
+				setForm(toForm(loaded?.printer));
 			} catch (e) {
-				setMessage({ text: `Couldn't load printer settings: ${readError(e).message}`, isError: true });
+				setMessage({ text: `Couldn't load settings: ${readError(e).message}`, isError: true });
 			}
 			setLoading(false);
 		};
@@ -100,6 +108,8 @@ const SettingsPage = () => {
 	return (
 		<div className={styles.settingsPage}>
 			<h1>Settings</h1>
+
+			{restaurant?.subscriptionPlan && <TablesSection restaurant={restaurant} />}
 
 			<section className={styles.card} aria-labelledby="printer-heading">
 				<h2 id="printer-heading">Kitchen printer</h2>
