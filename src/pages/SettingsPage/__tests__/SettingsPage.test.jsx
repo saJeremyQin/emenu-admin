@@ -1,9 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 import SettingsPage from '../SettingsPage';
 import { validatePrinterForm } from '../../../lib/printer';
+import { validateTableCount } from '../../../lib/tables';
 
 const mockClient = vi.hoisted(() => ({ graphql: vi.fn() }));
 
@@ -20,16 +22,23 @@ const gqlError = (message) => ({ data: null, errors: [{ message }] });
 
 const queryName = (call) => call[0].query.match(/(query|mutation) (\w+)/)[2];
 
-const loaded = (printer) => ({ data: { getRestaurant: { id: 'r1', printer } } });
+const FREE = { subscriptionPlan: 'FREE', tableLimit: 8, tableCount: 8 };
+const PRO = { subscriptionPlan: 'PRO', tableLimit: 999, tableCount: 20 };
+
+const loaded = (printer, plan = FREE) => ({ data: { getRestaurant: { id: 'r1', ...plan, printer } } });
 const saved = (printer) => ({ data: { updatePrinterSettings: { id: 'r1', printer } } });
 
 const DEFAULTS = { host: null, port: 9100, paperWidth: 80 };
 
-const renderLoaded = async (printer = DEFAULTS) => {
-  mockClient.graphql.mockResolvedValueOnce(loaded(printer));
-  render(<SettingsPage />);
+const renderPage = () => render(<MemoryRouter><SettingsPage /></MemoryRouter>);
+
+const renderLoaded = async (printer = DEFAULTS, plan = FREE) => {
+  mockClient.graphql.mockResolvedValueOnce(loaded(printer, plan));
+  renderPage();
   return screen.findByLabelText('Printer IP address');
 };
+
+const tablesCard = () => within(screen.getByRole('region', { name: 'Tables' }));
 
 describe('SettingsPage', () => {
   beforeEach(() => {
@@ -102,8 +111,82 @@ describe('SettingsPage', () => {
 
   it('shows an error when loading fails', async () => {
     mockClient.graphql.mockRejectedValueOnce(gqlError('Network down'));
-    render(<SettingsPage />);
-    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't load printer settings: Network down");
+    renderPage();
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't load settings: Network down");
+  });
+});
+
+describe('SettingsPage tables', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockClient.graphql = vi.fn();
+  });
+
+  it('shows 8 fixed tables and an Upgrade link on FREE', async () => {
+    await renderLoaded();
+    const card = tablesCard();
+    expect(card.getByText(/8 tables/)).toBeInTheDocument();
+    expect(card.getByRole('link', { name: 'Upgrade to PRO' })).toHaveAttribute('href', '/restaurant/subscriptionplan');
+    expect(card.queryByLabelText('Number of tables')).not.toBeInTheDocument();
+  });
+
+  it('shows the number of tables on PRO', async () => {
+    await renderLoaded(DEFAULTS, PRO);
+    expect(tablesCard().getByLabelText('Number of tables')).toHaveValue('20');
+  });
+
+  it('saves a new number of tables on PRO', async () => {
+    const user = userEvent.setup();
+    await renderLoaded(DEFAULTS, PRO);
+    mockClient.graphql.mockResolvedValueOnce({ data: { updateRestaurantInfo: { id: 'r1', tableCount: 12 } } });
+
+    const card = tablesCard();
+    await user.clear(card.getByLabelText('Number of tables'));
+    await user.type(card.getByLabelText('Number of tables'), '12');
+    await user.click(card.getByRole('button', { name: 'Save' }));
+
+    expect(await card.findByRole('status')).toHaveTextContent('The waiter app shows 12 tables.');
+    expect(card.getByText(/Table 1 to Table 12\./)).toBeInTheDocument();
+    const call = mockClient.graphql.mock.calls[1];
+    expect(queryName(call)).toBe('UpdateTableCount');
+    expect(call[0].variables.input).toEqual({ tableCount: 12 });
+  });
+
+  it('refuses fewer than 8 tables without calling the backend', async () => {
+    const user = userEvent.setup();
+    await renderLoaded(DEFAULTS, PRO);
+
+    const card = tablesCard();
+    await user.clear(card.getByLabelText('Number of tables'));
+    await user.type(card.getByLabelText('Number of tables'), '5');
+    await user.click(card.getByRole('button', { name: 'Save' }));
+
+    expect(await card.findByRole('alert')).toHaveTextContent('from 8 to 999');
+    expect(mockClient.graphql).toHaveBeenCalledTimes(1); // only the load
+  });
+
+  it('shows the backend error when a table still has open orders', async () => {
+    const user = userEvent.setup();
+    await renderLoaded(DEFAULTS, PRO);
+    mockClient.graphql.mockRejectedValueOnce(gqlError('Table 12 still has open orders. Close it before reducing to 10 tables.'));
+
+    const card = tablesCard();
+    await user.clear(card.getByLabelText('Number of tables'));
+    await user.type(card.getByLabelText('Number of tables'), '10');
+    await user.click(card.getByRole('button', { name: 'Save' }));
+
+    expect(await card.findByRole('alert')).toHaveTextContent('Table 12 still has open orders');
+  });
+});
+
+describe('validateTableCount', () => {
+  it('accepts 8 up to the limit', () => {
+    expect(validateTableCount('8', 999)).toBeNull();
+    expect(validateTableCount(' 999 ', 999)).toBeNull();
+  });
+
+  it.each(['7', '1000', '12.5', 'ten', ''])('refuses "%s"', (value) => {
+    expect(validateTableCount(value, 999)).toMatch(/from 8 to 999/);
   });
 });
 
