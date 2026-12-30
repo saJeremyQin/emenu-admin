@@ -1,6 +1,6 @@
 // src/App.jsx
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { Authenticator, useAuthenticator } from '@aws-amplify/ui-react'; // this includes hostedui and auth
 import '@aws-amplify/ui-react/styles.css'; // Amplify UI 的基础样式
 
@@ -23,7 +23,8 @@ import CreateRestaurant from './pages/CreateRestaurant/CreateRestaurant';
 import RestaurantInfo from './pages/RestaurantInfo/RestaurantInfo';
 import SubscriptionPlan from './pages/SubscriptionPlan/SubscriptionPlan';
 import WaiterRegister from './pages/WaiterRegister/WaiterRegister';
-import SettingsPage from './pages/SettingsPage/SettingsPage';
+import TablesPage from './pages/SettingsPage/TablesPage';
+import PrinterPage from './pages/SettingsPage/PrinterPage';
 import RestaurantGuard from './components/guards/RestaurantGuard';
 import NoRestaurantGuard from './components/guards/NoRestaurantGuard';
 import PermissionGuard from './components/guards/PermissionGuard';
@@ -131,11 +132,19 @@ const AuthLayoutManager = () => {
                 </LayoutStandard>
               } />
 
-              {/* Settings (kitchen printer) - only for OWNER */}
-              <Route path="/settings" element={
+              {/* Settings (tables, kitchen printer) - only for OWNER */}
+              <Route path="/settings" element={<Navigate to="/settings/tables" replace />} />
+              <Route path="/settings/tables" element={
                 <LayoutStandard>
                   <PermissionGuard permission="viewSettings">
-                    <SettingsPage />
+                    <TablesPage />
+                  </PermissionGuard>
+                </LayoutStandard>
+              } />
+              <Route path="/settings/printer" element={
+                <LayoutStandard>
+                  <PermissionGuard permission="viewSettings">
+                    <PrinterPage />
                   </PermissionGuard>
                 </LayoutStandard>
               } />

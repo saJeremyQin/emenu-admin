@@ -44,7 +44,13 @@ const Navigation = () => {
         
         {/* Settings - only for OWNER */}
         {hasPermission('viewSettings', userRole) && (
-          <li><Link to="/settings" className={isActive('/settings') ? styles.active : ''}><span aria-hidden="true" role="img">⚙️</span>Settings</Link></li>
+          <li className={styles.submenu}>
+            <span className={styles.submenuTitle}><span aria-hidden="true" role="img">⚙️</span>Settings</span>
+            <ul>
+              <li><Link to="/settings/tables" className={isActive('/settings/tables') ? styles.active : ''}><span aria-hidden="true" role="img">🪑</span>Tables</Link></li>
+              <li><Link to="/settings/printer" className={isActive('/settings/printer') ? styles.active : ''}><span aria-hidden="true" role="img">🖨️</span>Kitchen Printer</Link></li>
+            </ul>
+          </li>
         )}
       </ul>
     </nav>
