@@ -4,27 +4,22 @@ import { generateClient } from 'aws-amplify/api';
 import { useAuthenticator } from '@aws-amplify/ui-react';
 import { readError } from '../../lib/graphqlError';
 import { PAPER_WIDTHS, validatePrinterForm } from '../../lib/printer';
-import TablesSection from './TablesSection';
 
 const client = generateClient();
 
 const PRINTER_FIELDS = 'printer { host port paperWidth }';
 
-// One load for the whole page: the plan and table count for Tables, and the printer.
-const fetchSettings = async () => {
+const fetchPrinter = async () => {
 	const query = /* GraphQL */ `
-		query GetRestaurantSettings {
+		query GetRestaurantPrinter {
 			getRestaurant {
 				id
-				subscriptionPlan
-				tableLimit
-				tableCount
 				${PRINTER_FIELDS}
 			}
 		}
 	`;
 	const resp = await client.graphql({ query });
-	return resp?.data?.getRestaurant || null;
+	return resp?.data?.getRestaurant?.printer || null;
 };
 
 const savePrinter = async (input) => {
@@ -48,9 +43,9 @@ const toForm = (printer) => ({
 	paperWidth: printer?.paperWidth ?? 80,
 });
 
-const SettingsPage = () => {
+// Settings > Kitchen Printer: the printer every waiter app prints kitchen tickets to.
+const PrinterPage = () => {
 	const [form, setForm] = useState(toForm(null));
-	const [restaurant, setRestaurant] = useState(null);
 	const [loading, setLoading] = useState(false);
 	const [saving, setSaving] = useState(false);
 	const [message, setMessage] = useState(null); // { text, isError }
@@ -62,11 +57,9 @@ const SettingsPage = () => {
 		const load = async () => {
 			setLoading(true);
 			try {
-				const loaded = await fetchSettings();
-				setRestaurant(loaded);
-				setForm(toForm(loaded?.printer));
+				setForm(toForm(await fetchPrinter()));
 			} catch (e) {
-				setMessage({ text: `Couldn't load settings: ${readError(e).message}`, isError: true });
+				setMessage({ text: `Couldn't load printer settings: ${readError(e).message}`, isError: true });
 			}
 			setLoading(false);
 		};
@@ -106,13 +99,9 @@ const SettingsPage = () => {
 	};
 
 	return (
-		<div className={styles.settingsPage}>
-			<h1>Settings</h1>
-
-			{restaurant?.subscriptionPlan && <TablesSection restaurant={restaurant} />}
-
-			<section className={styles.card} aria-labelledby="printer-heading">
-				<h2 id="printer-heading">Kitchen printer</h2>
+		<div className={styles.container}>
+			<section aria-labelledby="printer-heading">
+				<h1 id="printer-heading">Kitchen Printer</h1>
 				<p className={styles.hint}>
 					Your waiters' apps print kitchen tickets straight to this printer over the restaurant's Wi-Fi.
 				</p>
@@ -191,4 +180,4 @@ const SettingsPage = () => {
 	);
 };
 
-export default SettingsPage;
+export default PrinterPage;
